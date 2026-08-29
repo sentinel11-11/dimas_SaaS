@@ -1,81 +1,209 @@
-class DataNormalizer:
+# Car Parser SaaS - Парсер автомобильных объявлений
 
-    @staticmethod
-    def normalize(ad):
+MVP SaaS-платформы для парсинга и анализа автомобильных объявлений с российских площадок: Avito, Auto.ru, Drom.ru.
 
-        normalized = {}
+## 🚀 Возможности
 
-        normalized["title"] = ad.get(
-            "title",
-            "Unknown"
-        )
+- **Парсинг объявлений** с Avito, Auto.ru, Drom.ru
+- **Нормализация данных** к единому формату
+- **Оценка выгодности сделок** (скоринг 0-100)
+- **Расчет вероятности** выгодной покупки
+- **Сохранение в базу данных** SQLite
+- **Логирование** с ротацией файлов
+- **Гибкая конфигурация** через .env и config.py
 
-        normalized["url"] = ad.get(
-            "url"
-        )
+## 📁 Структура проекта
 
-        normalized["brand"] = ad.get(
-            "brand"
-        )
+```
+/workspace
+├── app/
+│   ├── parsers/          # Парсеры площадок
+│   │   ├── avito/        # Avito parser
+│   │   ├── autoru/       # Auto.ru parser
+│   │   └── drom/         # Drom.ru parser
+│   ├── models/           # Модели данных (Pydantic/dataclass)
+│   ├── utils/            # Утилиты (нормализация, скоринг)
+│   ├── db/               # Работа с базой данных
+│   └── config/           # Конфигурация
+├── tests/
+│   ├── unit/             # Unit-тесты
+│   └── integration/      # Интеграционные тесты
+├── data/                 # Файлы данных (SQLite DB)
+├── logs/                 # Логи приложения
+├── .env                  # Переменные окружения
+├── .env.example          # Пример переменных окружения
+├── requirements.txt      # Зависимости Python
+└── README.md             # Документация
+```
 
-        normalized["model"] = ad.get(
-            "model"
-        )
+## 🛠️ Установка
 
-        normalized["price"] = int(
-            ad.get("price", 0)
-        )
+### 1. Клонирование репозитория
 
-        normalized["year"] = int(
-            ad.get("year", 0)
-        )
+```bash
+git clone <repository-url>
+cd car-parser-saas
+```
 
-        mileage = ad.get("mileage")
+### 2. Создание виртуального окружения
 
-        if mileage is None:
-            mileage = 0
+```bash
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# или
+venv\Scripts\activate     # Windows
+```
 
-        normalized["mileage"] = mileage
+### 3. Установка зависимостей
 
-        normalized["engine_volume"] = ad.get(
-            "engine_volume"
-        )
+```bash
+pip install -r requirements.txt
+```
 
-        normalized["horsepower"] = ad.get(
-            "horsepower"
-        )
+### 4. Настройка окружения
 
-        normalized["transmission"] = ad.get(
-            "transmission"
-        )
+```bash
+cp .env.example .env
+# Отредактируйте .env и укажите ваши настройки
+```
 
-        normalized["drive"] = ad.get(
-            "drive"
-        )
+### 5. Запуск Playwright (для Auto.ru)
 
-        normalized["body_type"] = ad.get(
-            "body_type"
-        )
+```bash
+playwright install
+```
 
-        normalized["owners"] = ad.get(
-            "owners"
-        )
+## ⚙️ Конфигурация
 
-        normalized["accidents"] = ad.get(
-            "accidents"
-        )
+### Переменные окружения (.env)
 
-        normalized["pts"] = ad.get(
-            "pts"
-        )
+```env
+# База данных
+DATABASE_URL=sqlite:///data/cars.db
 
-        normalized["region"] = ad.get(
-            "region"
-        )
+# Логирование
+LOG_LEVEL=INFO
+LOG_FILE=logs/app.log
 
-        normalized["data_confidence"] = ad.get(
-            "data_confidence",
-            0.5
-        )
+# Avito
+AVITO_BASE_URL=https://www.avito.ru
+AVITO_MAX_PAGES=3
+AVITO_REQUEST_DELAY=1.0
 
-        return normalized
+# Auto.ru
+AUTORU_BASE_URL=https://auto.ru
+AUTORU_USE_PLAYWRIGHT=true
+
+# Drom
+DROM_BASE_URL=https://drom.ru
+DROM_REQUEST_DELAY=2.0
+
+# API ключи (если требуются)
+API_KEY=your_api_key_here
+```
+
+## 📖 Использование
+
+### Пример парсинга Avito
+
+```python
+from app.parsers.avito.parser import AvitoParser
+from app.config.settings import settings
+
+parser = AvitoParser()
+listings = parser.search(
+    brand="toyota",
+    model="camry",
+    region="moscow",
+    price_min=1000000,
+    price_max=3000000,
+    year_min=2018
+)
+
+for listing in listings:
+    print(f"{listing.brand} {listing.model} - {listing.price} ₽")
+```
+
+### Оценка выгодности сделки
+
+```python
+from app.utils.scorer import CarScorer
+
+scorer = CarScorer()
+score = scorer.calculate(listing)
+print(f"Скоринг объявления: {score}/100")
+```
+
+## 🧪 Тестирование
+
+### Unit-тесты
+
+```bash
+pytest tests/unit/ -v
+```
+
+### Интеграционные тесты
+
+```bash
+pytest tests/integration/ -v
+```
+
+### Запуск всех тестов
+
+```bash
+pytest tests/ -v --cov=app
+```
+
+## 📊 Модели данных
+
+### CarListing (основная модель)
+
+```python
+@dataclass
+class CarListing:
+    external_id: str
+    title: str
+    price: int
+    currency: str
+    year: int
+    mileage: int
+    brand: str
+    model: str
+    generation: Optional[str]
+    engine_volume: Optional[float]
+    engine_type: Optional[str]
+    transmission: Optional[str]
+    drive_type: Optional[str]
+    body_type: Optional[str]
+    color: Optional[str]
+    vin: Optional[str]
+    owners_count: Optional[int]
+    accidents_count: Optional[int]
+    location: Optional[str]
+    dealer_name: Optional[str]
+    url: str
+    images: List[str]
+    description: str
+    posted_date: Optional[datetime]
+    data_confidence: float
+```
+
+## 🔒 Безопасность
+
+- Все чувствительные данные вынесены в `.env`
+- Валидация входных параметров через Pydantic
+- Обработка ошибок HTTP (429, 500, 503)
+- Rate limiting запросов
+- Ротация лог-файлов
+
+## 📝 Лицензия
+
+MIT License
+
+## 🤝 Contributing
+
+1. Fork репозиторий
+2. Создайте feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit изменения (`git commit -m 'Add amazing feature'`)
+4. Push в branch (`git push origin feature/amazing-feature`)
+5. Откройте Pull Request
